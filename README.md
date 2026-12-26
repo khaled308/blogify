@@ -43,6 +43,11 @@ npm run dev
 cd frontend && npm install && npm run dev
 ```
 
+The database behind the hosted demo is a free shared MySQL instance, and its database name predates
+this project: it is called `ecommerce_test`. Blogify's tables live there under that name. Nothing
+depends on it locally, where you should point `DATABASE_URL` at a database of your own; the name only
+matters if you connect to the hosted instance directly.
+
 ## Tests
 
 ```sh
