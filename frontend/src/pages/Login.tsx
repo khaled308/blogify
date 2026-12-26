@@ -28,7 +28,7 @@ const Login = () => {
     try {
       const result = await dispatch(login(data));
       if (result.meta.requestStatus === "fulfilled") {
-        navigate("/");
+        navigate("/posts");
       }
     } catch (err) {
       console.error("Login error:", err);
