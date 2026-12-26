@@ -7,6 +7,9 @@ const USER = { username: "writer", email: "writer@example.com", password: "secre
 
 async function registerAndCookie() {
   const res = await request(app).post("/api/register").send(USER);
+  if (res.status !== 200) {
+    throw new Error("register failed with " + res.status + ": " + JSON.stringify(res.body));
+  }
   const cookie = res.headers["set-cookie"];
   return Array.isArray(cookie) ? cookie[0] : cookie;
 }
@@ -36,9 +39,9 @@ describe("posts and comments", () => {
   it("reaches the comments API, which used to be unmounted", async () => {
     const cookie = await registerAndCookie();
     const res = await request(app)
-      .post("/api/post/999/comments")
+      .post("/api/comment")
       .set("Cookie", cookie)
-      .send({ content: "hi" });
+      .send({ content: "hi", postId: 999 });
 
     // 403 would mean the route never matched; anything else means it did.
     expect(res.status).not.toBe(403);

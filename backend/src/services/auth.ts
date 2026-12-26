@@ -33,7 +33,9 @@ export const register = async (
       maxAge: 5 * 24 * 60 * 60 * 1000,
     });
 
-    res.send(user);
+    // The record carries the hash; it never leaves the server.
+    const { password: _hash, ...safeUser } = user;
+    res.send(safeUser);
   } catch (error: any) {
     // A duplicate username or email is a 409, not a 500: the uniqueness check in
     // the zod schema is asynchronous and zod does not await it, so the database
@@ -71,7 +73,8 @@ export const login = async (
       maxAge: 5 * 24 * 60 * 60 * 1000,
     });
 
-    res.send(user);
+    const { password: _hash2, ...safeUser } = user;
+    res.send(safeUser);
   } catch (error) {
     next(error);
   }
