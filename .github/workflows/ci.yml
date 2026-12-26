@@ -43,7 +43,7 @@ jobs:
           cache-dependency-path: backend/package-lock.json
 
       - name: Install
-        run: npm ci
+        run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Generate the Prisma client
         run: npx prisma generate
@@ -71,7 +71,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install
-        run: npm ci
+        run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Build
         run: npm run build
