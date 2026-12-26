@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/app";
 import prisma from "../src/db";
 
-const USER = { username: "khaled", email: "khaled@example.com", password: "secret123", gender: "male" };
+const USER = { username: "khaled", email: "khaled@example.com", password: "secret123", gender: "MALE" };
 
 beforeEach(async () => {
   await prisma.comment.deleteMany();

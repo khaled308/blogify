@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import app from "../src/app";
 import prisma from "../src/db";
 
-const USER = { username: "writer", email: "writer@example.com", password: "secret123", gender: "male" };
+const USER = { username: "writer", email: "writer@example.com", password: "secret123", gender: "MALE" };
 
 async function registerAndCookie() {
   const res = await request(app).post("/api/register").send(USER);
