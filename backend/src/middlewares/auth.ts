@@ -11,11 +11,11 @@ export const isAuthenticated = (
   try {
     const token = parseBearer(req.cookies?.token);
 
-    if (!token) return res.status(403).send({ message: "you are not allowed" });
+    if (!token) return res.status(401).send({ message: "Unauthorized" });
     const decoded = jwt.verify(token, JWT_SECRET) as JwtPayload;
     req.user = { id: decoded.userId, role: decoded.role };
     next();
   } catch (err) {
-    return res.status(403).send({ message: "you are not allowed" });
+    return res.status(401).send({ message: "Unauthorized" });
   }
 };

@@ -5,7 +5,13 @@ import AuthRequestI from "../interfaces/AuthRequestI";
 
 const commentRoutes = Router({ mergeParams: true });
 
-commentRoutes.post("/", isAuthenticated, createComment);
+commentRoutes.post(
+  "/",
+  isAuthenticated,
+  (req: Request, res: Response, next: NextFunction) => {
+    createComment(req as AuthRequestI, res, next);
+  }
+);
 commentRoutes.delete(
   "/:commentId",
   isAuthenticated,

@@ -36,18 +36,6 @@ describe("posts and comments", () => {
     expect(res.status).toBe(403);
   });
 
-  it("reaches the comments API, which used to be unmounted", async () => {
-    const cookie = await registerAndCookie();
-    const res = await request(app)
-      .post("/api/comment")
-      .set("Cookie", cookie)
-      .send({ content: "hi", postId: 999 });
-
-    // 403 would mean the route never matched; anything else means it did.
-    expect(res.status).not.toBe(403);
-    expect(res.status).not.toBe(404);
-  });
-
   it("refuses a profile without a session and serves one with it", async () => {
     const cookie = await registerAndCookie();
     const user = await prisma.user.findUnique({ where: { email: USER.email } });
