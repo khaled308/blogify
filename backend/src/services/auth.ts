@@ -6,6 +6,7 @@ import prisma from "../db";
 import { FRONTEND_URL, JWT_SECRET } from "../config/constants";
 import sendEmail from "../utils/sendEmail";
 import AuthRequestI from "../interfaces/AuthRequestI";
+import ApiError from "../utils/ApiError";
 
 export const register = async (
   req: Request,
@@ -26,14 +27,20 @@ export const register = async (
     });
 
     const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET);
-    res.cookie("token", `Barer ${token}`, {
+    res.cookie("token", `Bearer ${token}`, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       maxAge: 5 * 24 * 60 * 60 * 1000,
     });
 
     res.send(user);
-  } catch (error) {
+  } catch (error: any) {
+    // A duplicate username or email is a 409, not a 500: the uniqueness check in
+    // the zod schema is asynchronous and zod does not await it, so the database
+    // constraint is the only thing that actually catches a duplicate.
+    if (error?.code === "P2002") {
+      return next(new ApiError("email or username already exists", 409));
+    }
     next(error);
   }
 };
@@ -58,7 +65,7 @@ export const login = async (
       return res.status(400).send({ message: "email or password not correct" });
 
     const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET);
-    res.cookie("token", `Barer ${token}`, {
+    res.cookie("token", `Bearer ${token}`, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       maxAge: 5 * 24 * 60 * 60 * 1000,
