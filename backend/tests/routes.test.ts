@@ -31,6 +31,17 @@ describe("posts and comments", () => {
     expect(res.status).toBe(401);
   });
 
+  it("answers 404 for a post that does not exist, not 403", async () => {
+    const res = await request(app).get("/api/post/999999");
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe("not found");
+  });
+
+  it("answers 400 for a post id that is not a number", async () => {
+    const res = await request(app).get("/api/post/not-a-number");
+    expect(res.status).toBe(400);
+  });
+
   it("refuses a comment without a session", async () => {
     const res = await request(app).post("/api/post/1/comments").send({ content: "hi" });
     expect(res.status).toBe(401);

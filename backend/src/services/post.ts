@@ -101,7 +101,7 @@ export const getPost = async (
 
     res.send(post);
   } catch (err) {
-    res.status(403).send(err);
+    next(err);
   }
 };
 
@@ -127,7 +127,7 @@ export const deletePost = async (
 
     res.send({ message: "post deleted successfully" });
   } catch (err) {
-    res.status(403).send(err);
+    next(err);
   }
 };
 
