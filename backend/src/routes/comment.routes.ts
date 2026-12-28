@@ -1,9 +1,11 @@
 import { NextFunction, Request, Response, Router } from "express";
 import { isAuthenticated } from "../middlewares/auth";
-import { createComment, deleteComment } from "../services/comment";
+import { createComment, deleteComment, listComments } from "../services/comment";
 import AuthRequestI from "../interfaces/AuthRequestI";
 
 const commentRoutes = Router({ mergeParams: true });
+
+commentRoutes.get("/", listComments);
 
 commentRoutes.post(
   "/",

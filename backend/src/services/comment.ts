@@ -3,11 +3,19 @@ import { z } from "zod";
 import prisma from "../db";
 import ApiError from "../utils/ApiError";
 import AuthRequestI from "../interfaces/AuthRequestI";
+import { invalidate } from "../cache";
+import { parseCursor, parseLimit } from "../utils/pagination";
 
 const commentSchema = z.object({
   content: z.string().min(5).max(130),
   postId: z.number().int().positive(),
 });
+
+const COMMENT_LIMIT_DEFAULT = 50;
+const COMMENT_LIMIT_MAX = 100;
+
+const invalidatePost = async (postId: number) =>
+  Promise.all([invalidate("feed"), invalidate(`post:${postId}`)]);
 
 // Errors used to be swallowed into a blanket 403, which made a validation
 // failure, a missing post and a real permission problem indistinguishable. Each
@@ -37,7 +45,55 @@ export const createComment = async (
       },
     });
 
+    await invalidatePost(parsed.data.postId);
+
     res.status(201).send(comment);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Older comments, one page at a time, so a long thread can be read without the
+// post page carrying all of it.
+export const listComments = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const postId = Number(req.params.postId);
+
+    if (!Number.isInteger(postId) || postId <= 0) {
+      throw new ApiError("postId must be a positive number", 400);
+    }
+
+    const limit = parseLimit(
+      req.query.limit,
+      COMMENT_LIMIT_DEFAULT,
+      COMMENT_LIMIT_MAX
+    );
+    const cursor = parseCursor(req.query.cursor);
+
+    const comments = await prisma.comment.findMany({
+      where: { postId, ...(cursor ? { id: { lt: cursor } } : {}) },
+      orderBy: { id: "desc" },
+      take: limit + 1,
+      select: {
+        id: true,
+        content: true,
+        createdAt: true,
+        parentId: true,
+        author: { select: { id: true, username: true } },
+      },
+    });
+
+    const hasMore = comments.length > limit;
+    const page = (hasMore ? comments.slice(0, limit) : comments).reverse();
+
+    res.send({
+      comments: page,
+      nextCursor: hasMore ? page[0].id : null,
+    });
   } catch (err) {
     next(err);
   }
@@ -73,6 +129,8 @@ export const deleteComment = async (
     }
 
     await prisma.comment.delete({ where: { id: comment.id } });
+
+    await invalidatePost(comment.postId);
 
     res.send({ message: "deleted successfully" });
   } catch (err) {

@@ -37,6 +37,7 @@ cp .env.example .env      # DATABASE_URL, JWT_SECRET, mail and Cloudinary settin
 npm install
 npx prisma migrate deploy
 npm run dev
+# optional: set REDIS_URL (redis://127.0.0.1:6379) to cache the feed and post pages
 ```
 
 ```sh
@@ -64,6 +65,54 @@ conflict rather than a server error, a malformed email is refused before it reac
 login succeeds with the right password and fails with the wrong one, posts list publicly, creating a
 post or a comment without a session is refused, the comments API is actually reachable, and a profile
 needs a session.
+
+## Reading the feed
+
+`GET /api/post` answers one page, newest first, and a cursor for the next one:
+
+```json
+{ "posts": [ { "id": 420, "title": "...", "likeCount": 12, "dislikeCount": 0, "commentCount": 3 } ],
+  "nextCursor": 401 }
+```
+
+`?limit=` is capped at 100 (20 by default) and `?cursor=` takes the `nextCursor` of the page before
+it. The cursor is a keyset on the primary key, so a page is a range scan and never an offset into a
+table other people are writing to. Hidden posts (`visibility = false`) are not in the feed.
+
+The feed used to answer every post with every like and dislike and the username behind each one. It
+also used `include: { _count }`, which Prisma compiles into a `LEFT JOIN` against
+`SELECT postId, COUNT(*) FROM Like GROUP BY postId`: the whole table, aggregated, on every request.
+Counts are now grouped over the ids of the page only.
+
+A post page (`GET /api/post/:id`) answers the newest 50 comments plus `commentCount` and
+`commentsNextCursor`; the older ones come from `GET /api/post/:id/comments?cursor=`.
+
+## Caching
+
+The feed's first page and each post page are cached in Redis when `REDIS_URL` is set, and served
+from the database when it is not, so the app runs and the tests pass without Redis.
+
+Invalidation is a version key per scope (`feed`, `post:<id>`). A read is stored under
+`blogify:<scope>:v<version>:<key>`, and a write increments the scope's version instead of walking the
+cache to delete entries: every entry written under the old version becomes unreachable at once and
+falls out on its TTL. A dead Redis costs one failed round trip and the request falls through to the
+database; it does not fail the request.
+
+## Measured on a real stack
+
+MySQL 8, Redis 7 and the API on the same machine, seeded with 2,000 users, 10,000 posts, 100,000
+likes, 20,000 dislikes and 52,000 comments (one post carrying 2,000 comments). Twenty concurrent
+clients, fifteen seconds, mixed feed and post-page reads:
+
+| | feed response | p50 | p95 | throughput | MySQL rows read per request |
+| --- | --- | --- | --- | --- | --- |
+| before | 9.7 MB | 10,912 ms | 15,371 ms | 1.6 req/s, 23 of 40 requests failed | 74,590 |
+| paginated, no cache | 9.9 KB | 71 ms | 88 ms | 274 req/s | 2,503 |
+| paginated + Redis | 9.9 KB | 4.3 ms | 8.1 ms | 4,009 req/s | 0.8 |
+
+Reproduce it with `backend/bench`: `seed.mjs` fills a throwaway database, `load.mjs` runs the mixed
+read load and prints percentiles, and the numbers above come from running the same `load.mjs`
+against the code before and after.
 
 ## Fixed while adding the tests
 
