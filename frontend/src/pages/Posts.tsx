@@ -6,7 +6,9 @@ import { createPost, fetchPosts } from "../redux/postsSlice";
 
 const Posts = () => {
   const dispatch = useDispatch<AppDispatch>();
-  const { list, status, error } = useSelector((state: RootState) => state.posts);
+  const { list, nextCursor, status, error } = useSelector(
+    (state: RootState) => state.posts
+  );
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [tags, setTags] = useState("");
@@ -99,9 +101,22 @@ const Posts = () => {
                 {post.author ? " · " : ""}
                 {new Date(post.createdAt).toLocaleDateString()}
               </p>
+              <p className="mt-1 text-sm text-gray-400">
+                {post.likeCount ?? 0} likes · {post.commentCount ?? 0} comments
+              </p>
             </li>
           ))}
         </ul>
+
+        {nextCursor && (
+          <button
+            className="mt-8 py-3 px-6 font-semibold text-indigo-700 border border-indigo-200 hover:border-indigo-400 rounded-lg disabled:opacity-60"
+            onClick={() => dispatch(fetchPosts(nextCursor))}
+            disabled={status === "loading"}
+          >
+            {status === "loading" ? "Loading..." : "Load more"}
+          </button>
+        )}
       </div>
     </section>
   );

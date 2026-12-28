@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { AppDispatch, RootState } from "../store";
-import { createComment, fetchPost } from "../redux/postsSlice";
+import { createComment, fetchComments, fetchPost } from "../redux/postsSlice";
 
 const PostDetail = () => {
   const { id } = useParams();
@@ -47,7 +47,7 @@ const PostDetail = () => {
         {current.content && <p className="mb-10 text-lg text-gray-700">{current.content}</p>}
 
         <h2 className="mb-4 text-2xl font-semibold">
-          Comments {current.comments ? `(${current.comments.length})` : ""}
+          Comments {current.commentCount ?? current.comments?.length ?? 0}
         </h2>
         <ul className="mb-8 space-y-3">
           {(current.comments ?? []).map((comment) => (
@@ -59,6 +59,22 @@ const PostDetail = () => {
             <li className="text-gray-500">No comments yet.</li>
           )}
         </ul>
+
+        {current.commentsNextCursor && (
+          <button
+            className="mb-8 py-2 px-4 text-indigo-700 border border-indigo-200 hover:border-indigo-400 rounded-lg"
+            onClick={() =>
+              dispatch(
+                fetchComments({
+                  postId: String(current.id),
+                  cursor: current.commentsNextCursor as number,
+                })
+              )
+            }
+          >
+            Load older comments
+          </button>
+        )}
 
         <form onSubmit={submit}>
           <textarea
